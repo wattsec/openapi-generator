@@ -77,9 +77,12 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
 
         supportingFiles.add(new SupportingFile("README.mustache", "", "README.md"));
         supportingFiles.add(new SupportingFile("CMakeLists.txt.mustache", "", "CMakeLists.txt"));
+        //supportingFiles.add(new SupportingFile("autotools.mustache", "", "autotools"));
         supportingFiles.add(new SupportingFile("http-client-header.mustache", "api", "HttpClient.h"));
         supportingFiles.add(new SupportingFile("http-client-impl-header.mustache", "api", "HttpClientImpl.h"));
         supportingFiles.add(new SupportingFile("http-client-impl-source.mustache", "api", "HttpClientImpl.cpp"));
+        supportingFiles.add(new SupportingFile("modelbase-header.mustache", getHeaderFolder(), "ModelBase.h"));
+        supportingFiles.add(new SupportingFile("modelbase-source.mustache", getSourceFolder(), "ModelBase.cpp"));
 
         languageSpecificPrimitives = new HashSet<String>(
                 Arrays.asList("int", "char", "bool", "long", "float", "double", "int32_t", "int64_t"));
@@ -106,6 +109,14 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
         importMapping.put("std::string", "#include <string>");
         importMapping.put("int32_t", "#include <cstdint>");
         importMapping.put("int64_t", "#include <cstdint>");
+    }
+    
+    protected String getHeaderFolder() {
+        return "include/" + packageName;
+    }
+
+    protected String getSourceFolder() {
+        return "src";
     }
 
 

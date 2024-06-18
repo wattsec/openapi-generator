@@ -5,9 +5,12 @@
  * {{description}}
  */
 
-#ifndef BOOST_BEAST_OPENAPI_CLIENT_{{classname}}_MODEL_H_
-#define BOOST_BEAST_OPENAPI_CLIENT_{{classname}}_MODEL_H_
+#pragma once
 
+{{^parent}}
+{{{defaultInclude}}}
+#include "{{packageName}}/ModelBase.h"
+{{/parent}}
 
 {{#imports}}{{{this}}}
 {{/imports}}
@@ -29,6 +32,7 @@ namespace {{this}} {
 class  {{{this}}};
 {{/circularReferences}}
 class {{declspec}} {{classname}} {{#interfaces}}{{#-first}}:{{/-first}}{{^-first}},{{/-first}} public {{{this}}}{{/interfaces}}
+     : public {{{parent}}}{{^parent}}ModelBase{{/parent}}
 {
 public:
     {{classname}}() = default;
@@ -97,5 +101,3 @@ void createModelVectorFromJsonString(std::vector<std::shared_ptr<{{{classname}}}
 
 {{/model}}
 {{/models}}
-
-#endif /* BOOST_BEAST_OPENAPI_CLIENT_{{classname}}_MODEL_H_ */
