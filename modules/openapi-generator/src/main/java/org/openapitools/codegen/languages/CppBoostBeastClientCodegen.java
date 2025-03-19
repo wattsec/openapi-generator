@@ -103,7 +103,7 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
         typeMapping.put("URI", "std::string");
         typeMapping.put("ByteArray", "std::string");
 
-        super.importMapping = new HashMap<String, String>();
+        super.importMapping = new HashMap<>();
         importMapping.put("std::vector", "#include <vector>");
         importMapping.put("std::map", "#include <map>");
         importMapping.put("std::string", "#include <string>");
