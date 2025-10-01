@@ -23,14 +23,21 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
 
     private final Logger LOGGER = LoggerFactory.getLogger(CppBoostBeastClientCodegen.class);
 
+    public static final String DEFAULT_PACKAGE_NAME = "CppBoostBeastClient";
+
+    protected String packageName = "";
+
+    @Override
     public CodegenType getTag() {
         return CodegenType.CLIENT;
     }
 
+    @Override
     public String getName() {
         return "cpp-boost-beast-client";
     }
 
+    @Override
     public String getHelp() {
         return "Generates a cpp-boost-beast client.";
     }
@@ -56,8 +63,10 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
         );
 
         outputFolder = "generated-code" + File.separator + "cpp-boost-beast";
-        modelTemplateFiles.put("model-header.mustache", ".h");
-        modelTemplateFiles.put("model-source.mustache", ".cpp");
+        modelTemplateFiles.put("model-header.mustache", "-builder.h");
+        modelTemplateFiles.put("model-source.mustache", "-builder.cpp");
+        modelTemplateFiles.put("dto-header.mustache", ".h");
+        modelTemplateFiles.put("dto-source.mustache", ".cpp");
         apiTemplateFiles.put("api-header.mustache", ".h");
         apiTemplateFiles.put("api-source.mustache", ".cpp");
 
@@ -77,6 +86,9 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
 
         supportingFiles.add(new SupportingFile("README.mustache", "", "README.md"));
         supportingFiles.add(new SupportingFile("CMakeLists.txt.mustache", "", "CMakeLists.txt"));
+        supportingFiles.add(new SupportingFile("CMakePresets.txt.mustache", "", "CMakePresets.txt"));
+        supportingFiles.add(new SupportingFile("CMakeUserPresets.txt.mustache", "", "CMakeUserPresets.txt"));
+        supportingFiles.add(new SupportingFile("vcpkg.json.mustache", "", "vcpkg.json"));
         //supportingFiles.add(new SupportingFile("autotools.mustache", "", "autotools"));
         supportingFiles.add(new SupportingFile("http-client-header.mustache", "api", "HttpClient.h"));
         supportingFiles.add(new SupportingFile("http-client-impl-header.mustache", "api", "HttpClientImpl.h"));
@@ -87,7 +99,7 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
         languageSpecificPrimitives = new HashSet<String>(
                 Arrays.asList("int", "char", "bool", "long", "float", "double", "int32_t", "int64_t"));
 
-        super.typeMapping = new HashMap<String, String>();
+        super.typeMapping = new HashMap<>();
         typeMapping.put("date", "std::string");
         typeMapping.put("DateTime", "std::string");
         typeMapping.put("string", "std::string");
@@ -169,6 +181,9 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
     @Override
     public void processOpts() {
         super.processOpts();
+
+        packageName = (String) additionalProperties.getOrDefault(CodegenConstants.PACKAGE_NAME, DEFAULT_PACKAGE_NAME);
+
         additionalProperties.put("modelNamespaceDeclarations", modelPackage.split("\\."));
         additionalProperties.put("modelNamespace", modelPackage.replaceAll("\\.", "::"));
         additionalProperties.put("apiNamespaceDeclarations", apiPackage.split("\\."));
@@ -305,7 +320,7 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
             Schema inner = ap.getItems();
             return getSchemaType(p) + "<" + getTypeDeclaration(inner) + ">";
         } else if (ModelUtils.isMapSchema(p)) {
-            Schema inner = getAdditionalProperties(p);
+            Schema inner = ModelUtils.getAdditionalProperties(p);
             return getSchemaType(p) + "<std::string, " + getTypeDeclaration(inner) + ">";
         } else if (ModelUtils.isByteArraySchema(p)) {
             return "std::string";
@@ -380,7 +395,7 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
                 return "\"\"";
             }
         } else if (ModelUtils.isMapSchema(p)) {
-            String inner = getSchemaType(getAdditionalProperties(p));
+            String inner = getSchemaType(ModelUtils.getAdditionalProperties(p));
             return "std::map<std::string, " + inner + ">()";
         } else if (ModelUtils.isArraySchema(p)) {
             ArraySchema ap = (ArraySchema) p;

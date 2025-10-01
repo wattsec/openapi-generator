@@ -5,16 +5,14 @@
  * This is the base class for all model classes
  */
 
-#ifndef {{modelHeaderGuardPrefix}}_ModelBase_H_
-#define {{modelHeaderGuardPrefix}}_ModelBase_H_
+#pragma once
 
 {{{defaultInclude}}}
 
 #include "{{packageName}}/HttpContent.h"
 #include "{{packageName}}/MultipartFormData.h"
 
-#include <cpprest/details/basic_types.h>
-#include <cpprest/json.h>
+#include <boost/json.hpp>
 
 #include <map>
 #include <set>
@@ -378,5 +376,3 @@ bool ModelBase::fromHttpContent( std::shared_ptr<HttpContent> val, std::map<util
 {{#modelNamespaceDeclarations}}
 }
 {{/modelNamespaceDeclarations}}
-
-#endif /* {{modelHeaderGuardPrefix}}_ModelBase_H_ */

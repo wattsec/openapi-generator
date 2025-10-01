@@ -1,0 +1,49 @@
+
+# {{projectName}}
+
+## Building with vcpkg
+
+This project uses [vcpkg](https://github.com/microsoft/vcpkg) to manage C++ dependencies (Boost and OpenSSL).
+
+### 1. Install vcpkg (if not already installed)
+
+```
+git clone https://github.com/microsoft/vcpkg.git
+cd vcpkg
+./bootstrap-vcpkg.sh
+```
+
+### 2. Install dependencies
+
+From the project directory:
+
+```
+./vcpkg/vcpkg install
+```
+
+Or, if vcpkg is installed elsewhere, set the `VCPKG_ROOT` environment variable to its path.
+
+### 3. Configure and build the project
+
+```
+mkdir build
+cd build
+cmake .. -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake
+cmake --build .
+```
+
+### 4. Notes
+
+- The `vcpkg.json` manifest ensures all required dependencies are installed.
+- On macOS and Linux, use `./bootstrap-vcpkg.sh`. On Windows, use `bootstrap-vcpkg.bat`.
+- If you have vcpkg globally available, you can skip setting `CMAKE_TOOLCHAIN_FILE` manually.
+
+## Project Structure
+
+- `api/` - API interface and implementation files
+- `model/` - Data model classes
+- `include/` - Common headers
+
+## License
+
+See LICENSE file for details.
