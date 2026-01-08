@@ -1,0 +1,117 @@
+#include "server.hpp"
+#include <boost/log/trivial.hpp>
+
+{{#utilNamespaceDeclarations}}
+namespace {{this}} {
+{{/utilNamespaceDeclarations}}
+
+Server::Server(short port, std::shared_ptr<Router> router)
+  : port(port) {
+    this->addRouter(router);
+}
+
+void Server::addRouter(const std::shared_ptr<Router> router) {
+  this->router.push_back(router); 
+}
+
+void Server::session(tcp::socket socket) {
+  try {
+    beast::flat_buffer buffer;
+    http::request<http::string_body> req;
+    http::read(socket, buffer, req);
+    http::response<http::string_body> res;
+    auto ctx = std::make_shared<Context>(req, res);
+
+    {
+        //http::response<http::empty_body> res{http::status::ok, req.version()};
+        //res.set(http::field::server, BOOST_BEAST_VERSION_STRING);
+        res.set(http::field::access_control_allow_origin, "*");
+        // std::find function call
+        // if (req.has_field(boost::beast::http::field::host))
+        // {
+        //auto originHeader = req.find(boost::beast::http::field::origin);
+        //if (originHeader != req.end()) {
+            //auto originHeader = req[boost::beast::http::field::host].to_string();
+            //std::string origin(originHeader->value().data(), originHeader->value().size());
+            // Process the origin value as needed
+            //std::cerr << "CORS Request Origin: " << origin << std::endl;
+            // std::string origin = originHeader.value().to_string();
+            // std::cout << "Origin: " << origin << std::endl;
+           // auto it = std::find(session->state_->allowed_origins_.begin(), session->state_->allowed_origins_.end(), origin);
+            // if (it != session->state_->allowed_origins_.end())
+            // {
+                // res.set(http::field::origin, "*");
+                //std::cerr <<"Origin set to: " << origin;
+                //res.set(http::field::access_control_allow_origin, "*");
+            //}
+        //} else {
+        //     std::cerr << "CORS: Host not found in the header";
+        //}
+
+        //auto originHeader = req[boost::beast::http::field::host];
+        //if (originHeader)
+        //{
+            // std::string origin = originHeader.value().to_string();
+            // std::cout << "Origin: " << origin << std::endl;
+            // auto it = std::find(session->state_->allowed_origins_.begin(), session->state_->allowed_origins_.end(), origin);
+            // if (it != session->state_->allowed_origins_.end())
+            // {
+            //     // res.set(http::field::origin, "*");
+            //     res.set(http::field::access_control_allow_origin, origin);
+            // }
+            // Do not set the allow origin
+            // else
+               // res.set(http::field::access_control_allow_origin, "*");
+        //} else {
+        //    std::cout << "origin not allowed";
+        //}
+        res.set(http::field::access_control_allow_headers, "Origin, X-Requested-With, Content-Type, Accept, Authorization, Access-Control-Allow-Origin");
+        res.set(http::field::access_control_allow_methods, "*");
+        res.set(http::field::access_control_allow_credentials, "true");
+        res.set(http::field::cross_origin_resource_policy, "cross-origin");
+        //res.content_length(size);
+        //res.keep_alive(req.keep_alive());
+    };
+
+    BOOST_LOG_TRIVIAL(info) << "Received request: " << req.method_string() << "(" << req.method() << ")" << " " << req.target();
+
+    if (req.method() == http::verb::options) {
+        res.result(http::status::ok);
+        http::write(socket, res);
+        return;
+    }
+
+    auto found = false;
+    for (const auto& r : router) {
+      found |= r->route(ctx);
+      if (found) break;
+    }
+    if (!found) {
+      // If no route matches, respond with Not Found
+      res.result(http::status::not_found);
+      res.body() = "Resource not found";
+    }
+    if (res.body().length() != 0)
+      res.prepare_payload();
+
+    http::write(socket, res);
+  } catch (std::exception const &e) {
+    std::cerr << "Session error: " << e.what() << std::endl;
+  }
+}
+
+void Server::run() {
+  tcp::acceptor acceptor{
+      io_context, {tcp::v4(), static_cast<boost::asio::ip::port_type>(port)}};
+  for (;;) {
+    tcp::socket socket{io_context};
+    acceptor.accept(socket);
+    std::thread(&Server::session, this, std::move(socket)).detach();
+  }
+}
+
+short Server::getPort() { return port; }
+
+{{#utilNamespaceDeclarations}}
+}
+{{/utilNamespaceDeclarations}}

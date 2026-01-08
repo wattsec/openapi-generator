@@ -1,0 +1,124 @@
+{{>licenseInfo}}
+{{#operations}}/*
+ * {{classname}}.h
+ *
+ * {{description}}
+ */
+
+#pragma once
+
+{{{defaultInclude}}}
+#include <memory>
+#include <utility>
+#include <exception>
+#include <functional>
+
+#include <boost/asio.hpp>
+#include <boost/beast/core.hpp>
+#include <boost/beast/http.hpp>
+#include <boost/beast/version.hpp>
+
+{{#imports}}{{{import}}}
+{{/imports}}
+
+#include "helper.hpp"
+#include "util.hpp"
+#include "context.hpp"
+#include "controller.hpp"
+
+{{#apiNamespaceDeclarations}}
+namespace {{this}} {
+{{/apiNamespaceDeclarations}}
+
+using namespace {{modelNamespace}};
+using namespace {{utilNamespace}};
+
+///
+/// Exception to flag problems in the handlers
+///
+class {{declspec}} {{classname}}Exception: public std::exception
+{
+public:
+    {{classname}}Exception(boost::beast::http::status status_code, std::string what);
+
+    boost::beast::http::status getStatus() const;
+    const char* what() const noexcept override;
+
+private:
+    boost::beast::http::status m_status;
+    std::string m_what;
+};
+
+
+namespace {{classname}}Resources {
+
+/// <summary>
+/// {{summary}}
+/// </summary>
+/// <remarks>
+/// {{notes}}
+/// </remarks>
+class {{declspec}} {{classname}} : public {{utilNamespace}}::Controller
+{
+public:
+    {{classname}}(const std::string& basePath = "{{contextPath}}");
+    virtual ~{{classname}}() = default;
+
+    /////////////////////////////////////////////////////
+    // Set these to implement the server functionality //
+    /////////////////////////////////////////////////////
+    {{#operation}}
+    /// <summary>
+    /// {{summary}}
+    /// </summary>
+    /// <remarks>
+    /// {{notes}}
+    /// </remarks>
+    virtual void handleRequest{{vendorExtensions.x-codegen-resource-name}}(std::shared_ptr<Context> ctx);
+    
+    {{/operation}}
+
+protected:
+    //////////////////////////////////////////////////////////
+    // As an alternative to setting the `std::function`s    //
+    // override these to implement the server functionality //
+    //////////////////////////////////////////////////////////
+    {{#operation}}
+    virtual {{#returnType}}std::pair<boost::beast::http::status, std::shared_ptr<{{{.}}}>>{{/returnType}}{{^returnType}}boost::beast::http::status{{/returnType}}
+      {{vendorExtensions.x-codegen-resource-name}}({{#allParams}}std::shared_ptr<{{{dataType}}}> & {{{paramName}}}{{^-last}}, {{/-last}}{{/allParams}})
+                { throw {{classname}}Exception(boost::beast::http::status::not_implemented, "Not implemented"); };
+    
+    {{/operation}}
+
+
+    {{#operation}}
+    std::function<{{#returnType}}std::pair<boost::beast::http::status, std::shared_ptr<{{{.}}}>>{{/returnType}}{{^returnType}}boost::beast::http::status{{/returnType}}(
+        {{#allParams}}std::shared_ptr<{{{dataType}}}> & {{{paramName}}}{{^-last}}, {{/-last}}{{/allParams}})> handleFunc{{vendorExtensions.x-codegen-resource-name}} =
+            []({{#allParams}}std::shared_ptr<{{{dataType}}}> &{{^-last}}, {{/-last}}{{/allParams}}) -> {{#returnType}}std::pair<boost::beast::http::status, std::shared_ptr<{{{.}}}>>{{/returnType}}{{^returnType}}boost::beast::http::status{{/returnType}}
+                { throw {{classname}}Exception(boost::beast::http::status::not_implemented, "Not implemented"); };
+    
+    {{/operation}}
+
+protected:
+    //////////////////////////////////////
+    // Override these for customization //
+    //////////////////////////////////////
+
+    virtual std::pair<boost::beast::http::status, std::string> handle{{classname}}Exception(const {{classname}}Exception& e);
+    virtual std::pair<boost::beast::http::status, std::string> handleStdException(const std::exception& e);
+    virtual std::pair<boost::beast::http::status, std::string> handleUnspecifiedException();
+
+private:
+
+    std::string basePath = "{{contextPath}}";
+};
+
+
+} /* namespace {{classname}}Resources */
+
+
+{{#apiNamespaceDeclarations}}
+}
+{{/apiNamespaceDeclarations}}
+
+{{/operations}}

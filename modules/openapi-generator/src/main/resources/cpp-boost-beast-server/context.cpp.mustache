@@ -1,0 +1,81 @@
+#include "context.hpp"
+
+{{#utilNamespaceDeclarations}}
+namespace {{this}} {
+{{/utilNamespaceDeclarations}}
+
+const http::request<http::string_body> &Context::getRequest() {
+  return request;
+}
+
+http::response<http::string_body> &Context::getResponse() { return response; }
+
+void Context::setPathParam(const std::string &key, const std::string &value) {
+  pathParams[key] = value;
+}
+
+bool Context::hasPathParam(const std::string &key) const {
+  return pathParams.find(key) != pathParams.end();
+}   
+
+std::string Context::getPathParam(const std::string &key) const {
+  auto it = pathParams.find(key);
+  if (it != pathParams.end()) {
+    return it->second;
+  }
+  return ""; // or throw, based on how you want to handle missing params
+}
+
+void Context::clearPathParams() {
+  pathParams.clear();
+}
+
+std::string Context::getQueryParam(const std::string &key) const {
+  std::string target = std::string(request.target());
+  boost::urls::url_view url(target);
+  auto params = url.params();
+  for (auto param : params) {
+    if (param.key == key) {
+      return std::string(param.value);
+    }
+  }
+  return "";
+}
+bool Context::hasQueryParam(const std::string &key) const {
+  std::string target = std::string(request.target());
+  boost::urls::url_view url(target);
+  auto params = url.params();
+  for (auto param : params) {
+    if (param.key == key) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool Context::hasHeader(const std::string &key) const {
+    return request.find(key) != request.end();
+} 
+std::string Context::getHeader(const std::string &key) const {
+    auto it = request.find(key);
+    if (it != request.end()) {
+        return it->value();
+    }
+    return ""; // or throw, based on how you want to handle missing headers
+}
+
+void Context::setResponse(
+      boost::beast::http::status status,
+      const std::string &body,
+      const std::multimap<std::string, std::string> &headers) {
+    response.result(status);
+    response.body() = body;
+    for (const auto &header : headers) {
+      response.set(header.first, header.second);
+    }
+    response.prepare_payload(); // Ensure headers like Content-Length are set
+}
+
+{{#utilNamespaceDeclarations}}
+}
+{{/utilNamespaceDeclarations}}

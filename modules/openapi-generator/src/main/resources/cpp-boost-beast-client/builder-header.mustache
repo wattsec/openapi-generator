@@ -1,0 +1,43 @@
+{{>licenseInfo}}
+{{#models}}{{#model}}/*
+ * {{classname}}.h
+ *
+ * {{description}}
+ */
+
+#pragma once
+
+{{^parent}}
+{{{defaultInclude}}}
+#include "../include/BuilderBase.h"
+{{/parent}}
+#include "{{classname}}.h"
+
+#include <memory>
+
+{{#modelNamespaceDeclarations}}
+namespace {{this}} {
+{{/modelNamespaceDeclarations}}
+
+/// <summary>
+/// {{description}}
+/// </summary>
+{{#circularReferences}}
+class  {{{this}}};
+{{/circularReferences}}
+class {{declspec}} {{classname}}Builder {{#interfaces}}{{#-first}}:{{/-first}}{{^-first}},{{/-first}} public {{{this}}}{{/interfaces}}
+     : public {{{parent}}}{{^parent}}BuilderBase<{{classname}}>{{/parent}} {
+public:
+    {{classname}}Builder() = default;
+    virtual ~{{classname}}Builder() = default;
+
+    static std::string toJsonString(const std::shared_ptr<{{classname}}>& obj, bool prettyJson = false);
+    static void fromJsonString(const std::string& jsonString, std::shared_ptr<{{classname}}>& obj);
+};
+
+{{#modelNamespaceDeclarations}}
+}
+{{/modelNamespaceDeclarations}}
+
+{{/model}}
+{{/models}}

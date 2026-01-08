@@ -24,8 +24,15 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
     private final Logger LOGGER = LoggerFactory.getLogger(CppBoostBeastClientCodegen.class);
 
     public static final String DEFAULT_PACKAGE_NAME = "CppBoostBeastClient";
+    public static final String DECLSPEC = "declspec";
+    public static final String DEFAULT_INCLUDE = "defaultInclude";
+    private static final String OPEN_API_PATH_PARAM_PATTERN = "^\\{(.*)\\}$";
+    private static final String X_CODEGEN_OTHER_METHODS = "x-codegen-other-methods";
 
     protected String packageName = "";
+    protected String packageVersion = "1.0.0";
+    protected String declspec = "";
+    protected String defaultInclude = "";
 
     @Override
     public CodegenType getTag() {
@@ -62,11 +69,11 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
                 )
         );
 
-        outputFolder = "generated-code" + File.separator + "cpp-boost-beast";
-        modelTemplateFiles.put("model-header.mustache", "-builder.h");
-        modelTemplateFiles.put("model-source.mustache", "-builder.cpp");
-        modelTemplateFiles.put("dto-header.mustache", ".h");
-        modelTemplateFiles.put("dto-source.mustache", ".cpp");
+        //outputFolder = "generated-code" + File.separator + "cpp-boost-beast";
+
+        modelTemplateFiles.put("model-header.mustache", ".h");
+        modelTemplateFiles.put("model-source.mustache", ".cpp");
+
         apiTemplateFiles.put("api-header.mustache", ".h");
         apiTemplateFiles.put("api-source.mustache", ".cpp");
 
@@ -82,19 +89,37 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
                 this.modelPackage);
         addOption(CodegenConstants.API_PACKAGE, "C++ namespace for apis (convention: name.space.api).",
                 this.apiPackage);
+        addOption(CodegenConstants.PACKAGE_VERSION, "C++ package version.", this.packageVersion);
+        addOption(DECLSPEC, "C++ preprocessor to place before the class name for handling dllexport/dllimport.",
+                this.declspec);
+        addOption(DEFAULT_INCLUDE,
+                "The default include statement that should be placed in all headers for including things like the declspec (convention: #include \"Commons.h\" ",
+                this.defaultInclude);
+        addOption(RESERVED_WORD_PREFIX_OPTION,
+                RESERVED_WORD_PREFIX_DESC,
+                this.reservedWordPrefix);
 
 
         supportingFiles.add(new SupportingFile("README.mustache", "", "README.md"));
+        supportingFiles.add(new SupportingFile("gitignore.mustache", "", ".gitignore"));
         supportingFiles.add(new SupportingFile("CMakeLists.txt.mustache", "", "CMakeLists.txt"));
-        supportingFiles.add(new SupportingFile("CMakePresets.txt.mustache", "", "CMakePresets.txt"));
-        supportingFiles.add(new SupportingFile("CMakeUserPresets.txt.mustache", "", "CMakeUserPresets.txt"));
-        supportingFiles.add(new SupportingFile("vcpkg.json.mustache", "", "vcpkg.json"));
+        //supportingFiles.add(new SupportingFile("CMakePresets_vcpkg.json.mustache", "", "CMakePresets_vcpkg.json"));
+        //supportingFiles.add(new SupportingFile("CMakeUserPresets_vcpkg.json.mustache", "", "CMakeUserPresets_vcpkg.json"));
+        //supportingFiles.add(new SupportingFile("vcpkg.json.mustache", "", "vcpkg.json"));
+        supportingFiles.add(new SupportingFile("conanfile.txt.mustache", "", "conanfile.txt"));
+        supportingFiles.add(new SupportingFile("README_conan.md.mustache", "", "README_conan.md"));
         //supportingFiles.add(new SupportingFile("autotools.mustache", "", "autotools"));
+
+        supportingFiles.add(new SupportingFile("model-helpers-header.mustache", modelFileFolder(), "helpers.h"));
+
         supportingFiles.add(new SupportingFile("http-client-header.mustache", "api", "HttpClient.h"));
         supportingFiles.add(new SupportingFile("http-client-impl-header.mustache", "api", "HttpClientImpl.h"));
         supportingFiles.add(new SupportingFile("http-client-impl-source.mustache", "api", "HttpClientImpl.cpp"));
-        supportingFiles.add(new SupportingFile("modelbase-header.mustache", getHeaderFolder(), "ModelBase.h"));
-        supportingFiles.add(new SupportingFile("modelbase-source.mustache", getSourceFolder(), "ModelBase.cpp"));
+
+        //supportingFiles.add(new SupportingFile("modelbase-header.mustache", getHeaderFolder(), "ModelBase.h"));
+        //supportingFiles.add(new SupportingFile("modelbase-source.mustache", getSourceFolder(), "ModelBase.cpp"));
+        //supportingFiles.add(new SupportingFile("builderbase-header.mustache", getHeaderFolder(), "BuilderBase.h"));
+        //supportingFiles.add(new SupportingFile("builderbase-source.mustache", getSourceFolder(), "BuilderBase.cpp"));
 
         languageSpecificPrimitives = new HashSet<String>(
                 Arrays.asList("int", "char", "bool", "long", "float", "double", "int32_t", "int64_t"));
@@ -331,7 +356,8 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
             return toModelName(openAPIType);
         }
 
-        return "std::shared_ptr<" + openAPIType + ">";
+        //return "std::shared_ptr<" + openAPIType + ">";
+        return openAPIType;
     }
 
     @Override
@@ -400,12 +426,13 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
         } else if (ModelUtils.isArraySchema(p)) {
             ArraySchema ap = (ArraySchema) p;
             String inner = getSchemaType(ap.getItems());
-            if (!languageSpecificPrimitives.contains(inner)) {
-                inner = "std::shared_ptr<" + inner + ">";
-            }
+            //if (!languageSpecificPrimitives.contains(inner)) {
+            //    inner = "std::shared_ptr<" + inner + ">";
+            //}
             return "std::vector<" + inner + ">()";
         } else if (!StringUtils.isEmpty(p.get$ref())) {
-            return "std::make_shared<" + toModelName(ModelUtils.getSimpleRef(p.get$ref())) + ">()";
+            //return "std::make_shared<" + toModelName(ModelUtils.getSimpleRef(p.get$ref())) + ">()";
+            return toModelName(ModelUtils.getSimpleRef(p.get$ref())) + "()";
         }
 
         return "nullptr";
@@ -420,8 +447,9 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
         boolean isString = parameter.isString == Boolean.TRUE;
 
         if (!isPrimitiveType && !isArray && !isString && !parameter.dataType.startsWith("std::shared_ptr")) {
-            parameter.dataType = "std::shared_ptr<" + parameter.dataType + ">";
-            parameter.defaultValue = "std::make_shared<" + parameter.dataType + ">()";
+            //parameter.dataType = "std::shared_ptr<" + parameter.dataType + ">";
+            //parameter.defaultValue = "std::make_shared<" + parameter.dataType + ">()";
+            parameter.defaultValue = parameter.dataType + "{}";
         }
     }
 

@@ -1,0 +1,32 @@
+{{>licenseInfo}}
+/*
+ * ModelBase.h
+ *
+ * This is the base class for all model classes
+ */
+
+#pragma once
+
+{{{defaultInclude}}}
+
+#include <string>
+#include <memory>
+
+{{#modelNamespaceDeclarations}}
+namespace {{this}} {
+{{/modelNamespaceDeclarations}}
+
+template<typename T>
+class {{declspec}} BuilderBase {
+public:
+    BuilderBase();
+    virtual ~BuilderBase();
+
+    static std::string toJsonString(const std::shared_ptr<T>& obj, bool prettyJson = false);
+    static std::shared_ptr<T> fromJsonString(std::string const& jsonString);
+};
+
+
+{{#modelNamespaceDeclarations}}
+}
+{{/modelNamespaceDeclarations}}

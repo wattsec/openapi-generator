@@ -1,0 +1,192 @@
+# Building readidserver with Vcpkg
+
+This document describes how to build the readidserver project using Vcpkg as the package manager instead of Conan.
+
+## Prerequisites
+
+1. **Vcpkg Installation**
+   ```bash
+   git clone https://github.com/Microsoft/vcpkg.git
+   cd vcpkg
+   ./bootstrap-vcpkg.sh  # On macOS/Linux
+   # or
+   .\bootstrap-vcpkg.bat  # On Windows
+   ```
+
+2. **Set VCPKG_ROOT Environment Variable**
+   ```bash
+   export VCPKG_ROOT=/path/to/vcpkg
+   # Add to ~/.zshrc or ~/.bash_profile for persistent configuration
+   ```
+
+3. **Optional: Set default triplet (architecture target)**
+   ```bash
+   # For macOS Apple Silicon
+   export VCPKG_DEFAULT_TRIPLET=arm64-osx
+   
+   # For macOS Intel
+   export VCPKG_DEFAULT_TRIPLET=x64-osx
+   
+   # For Linux
+   export VCPKG_DEFAULT_TRIPLET=x64-linux
+   
+   # For Windows
+   export VCPKG_DEFAULT_TRIPLET=x64-windows
+   ```
+
+## Build Instructions
+
+### Option 1: Using CMake Preset (Recommended)
+
+1. **Configure the project**
+   ```bash
+   cd /path/to/readidserver
+   cmake --preset default -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake
+   ```
+
+2. **Build the project**
+   ```bash
+   cmake --build --preset default --config Release
+   ```
+
+### Option 2: Using CMake directly
+
+1. **Configure the project**
+   ```bash
+   cd /path/to/readidserver
+   mkdir -p build
+   cd build
+   cmake .. \
+     -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake \
+     -DCMAKE_BUILD_TYPE=Release
+   ```
+
+2. **Build the project**
+   ```bash
+   cmake --build . --config Release
+   ```
+
+### Option 3: Using environment variables
+
+1. **Configure with environment variables**
+   ```bash
+   cd /path/to/readidserver
+   mkdir -p build
+   cd build
+   cmake .. \
+     -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake \
+     -DCMAKE_BUILD_TYPE=Release \
+     -DVCPKG_ROOT=$VCPKG_ROOT
+   ```
+
+2. **Build**
+   ```bash
+   cmake --build .
+   ```
+
+## Using Specific Compiler (Optional)
+
+If you need to use a specific compiler:
+
+```bash
+export CC=/opt/homebrew/bin/gcc-15
+export CXX=/opt/homebrew/bin/g++-15
+
+cmake .. \
+  -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake \
+  -DCMAKE_BUILD_TYPE=Release
+```
+
+## Dependencies
+
+The project requires the following packages (defined in `vcpkg.json`):
+
+- **Boost** (1.89.0+) - Used for Beast/ASIO HTTP server framework
+- **OpenSSL** (3.6.0+) - Used for SSL/TLS support
+
+Vcpkg will automatically download, build, and link these dependencies.
+
+## CMakeLists.txt Changes
+
+The CMakeLists.txt files have been updated to:
+
+1. Remove references to `conan_toolchain.cmake` and `conan_dependencies.cmake`
+2. Use standard `find_package()` calls which work with Vcpkg
+3. Use `Threads::Threads` instead of `pthread` for better cross-platform compatibility
+4. Trust that Vcpkg provides the correct toolchain via `CMAKE_TOOLCHAIN_FILE`
+
+## Migrating from Conan
+
+If you have existing build artifacts from Conan, clean them up:
+
+```bash
+# Remove Conan-generated files
+rm -f conanfile.lock
+rm -f conan_toolchain.cmake
+rm -f conan_dependencies.cmake
+rm -f conandeps.cmake
+rm -rf build/  # Optional: clean entire build directory
+
+# Clear conan cache if desired
+conan remove "*" --confirm  # Warning: removes all conan packages
+```
+
+## Troubleshooting
+
+### Issue: Package not found
+
+**Solution**: Ensure Vcpkg toolchain is passed correctly:
+```bash
+cmake .. -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake
+```
+
+### Issue: Wrong architecture/triplet
+
+**Solution**: Set the default triplet:
+```bash
+export VCPKG_DEFAULT_TRIPLET=x64-osx  # or your target triplet
+```
+
+### Issue: Dependencies not up-to-date
+
+**Solution**: Update Vcpkg:
+```bash
+cd $VCPKG_ROOT
+git pull
+./bootstrap-vcpkg.sh
+```
+
+### Issue: Boost not found
+
+**Solution**: Try a clean reconfigure:
+```bash
+rm -rf build/
+mkdir build && cd build
+cmake .. -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake
+```
+
+## Documentation
+
+- [Vcpkg Documentation](https://github.com/Microsoft/vcpkg)
+- [CMake Toolchain Integration](https://github.com/Microsoft/vcpkg/blob/master/docs/users/cmake-integration.md)
+- [Boost Library](https://www.boost.org/)
+- [OpenSSL](https://www.openssl.org/)
+
+## Project Structure
+
+```
+readidserver/
+├── CMakeLists.txt           # Main project CMake configuration
+├── vcpkg.json               # Vcpkg manifest (replaces conanfile.txt)
+├── conanfile.txt            # DEPRECATED: kept for reference only
+├── src/
+│   ├── main.cpp
+│   └── handlers.cpp
+└── rest/
+    ├── CMakeLists.txt       # REST library CMake configuration
+    ├── vcpkg.json           # REST library Vcpkg manifest
+    ├── conanfile.txt        # DEPRECATED: kept for reference only
+    ├── api/
+    ├── model/
+    └── src/
+```

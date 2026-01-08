@@ -1,0 +1,140 @@
+{{>licenseInfo}}
+{{#models}}{{#model}}/*
+ * {{classname}}.h
+ *
+ * {{description}}
+ */
+
+#pragma once
+
+{{{defaultInclude}}}
+
+{{#imports}}{{{this}}}
+{{/imports}}
+#include <memory>
+#include <vector>
+{{#hasEnums}}
+#include <array>
+{{/hasEnums}}
+#include <boost/property_tree/ptree.hpp>
+{{#interfaces}}
+#include "{{{this}}}.h"
+{{/interfaces}}
+#include "helper.hpp"
+#include "util.hpp"
+
+{{#modelNamespaceDeclarations}}
+namespace {{this}} {
+{{/modelNamespaceDeclarations}}
+
+/// <summary>
+/// {{description}}
+/// </summary>
+{{#circularReferences}}
+class  {{{this}}};
+{{/circularReferences}}
+class {{declspec}} {{classname}} : public std::enable_shared_from_this<{{classname}}> {{#interfaces}}, public {{{this}}}{{/interfaces}} {
+public:
+    {{classname}}() = default;
+    virtual ~{{classname}}() = default;
+
+    {{classname}}(const {{classname}}& other) = default; // copy constructor
+    {{classname}}({{classname}}&& other) noexcept = default; // move constructor
+
+    {{classname}}& operator=(const {{classname}}& other) = default; // copy assignment
+    {{classname}}& operator=({{classname}}&& other) noexcept = default; // move assignment
+
+    {{#isEnum}}
+    std::string toString() const;
+    void fromString(const std::string& str);
+    {{/isEnum}}
+
+    /////////////////////////////////////////////
+    /// {{classname}} members
+    {{#isEnum}}
+    {{{dataType}}} getEnumValue() const;
+    void setEnumValue(const {{{dataType}}}& val);
+    {{/isEnum}}
+
+    {{#vars}}
+
+    /// <summary>
+    /// {{description}}
+    /// </summary>
+    {{^isModel}}
+    {{{dataType}}} {{getter}}() const;
+    void {{setter}}({{{dataType}}} value);
+    {{/isModel}}
+    {{#isModel}}
+    std::shared_ptr<{{{dataType}}}> {{getter}}() const;
+    void {{setter}}(const std::shared_ptr<{{{dataType}}}>& value);
+    {{/isModel}}
+    {{/vars}}
+
+protected:
+    {{#isEnum}}
+    {{{dataType}}} m_{{{name}}}EnumValue;
+    {{/isEnum}}
+
+    {{#vars}}
+    {{^isContainer}}
+    {{^isModel}}
+    {{{dataType}}} m_{{name}} = {{{defaultValue}}};
+    {{/isModel}}
+    {{#isModel}}
+    std::shared_ptr<{{{dataType}}}> m_{{name}};
+    {{/isModel}}
+    {{/isContainer}}
+    {{#isContainer}}
+    {{{dataType}}} m_{{name}};
+    {{/isContainer}}
+    {{/vars}}
+};
+
+class  {{classname}}Serializer {
+public:
+    static std::string toJsonString(const std::shared_ptr<const {{classname}}>& val, bool prettyJson = false);
+    //static std::string toJsonString(const {{classname}}& val, bool prettyJson = false);
+    static std::shared_ptr<{{classname}}> fromJsonString(const std::string& json);
+    static boost::property_tree::ptree toPropertyTree(const std::shared_ptr<const {{classname}}>& val);
+    //static boost::property_tree::ptree toPropertyTree(const {{classname}}& val);
+    static std::shared_ptr<{{classname}}> fromPropertyTree(const boost::property_tree::ptree& pt);
+    static std::vector<std::shared_ptr<{{classname}}>> createVectorFromJsonString(const std::string& json);
+};
+
+template<>
+inline boost::property_tree::ptree toPropertyTree<{{classname}}>(const std::shared_ptr<{{classname}}>& val) {
+    return {{classname}}Serializer::toPropertyTree(val);
+}
+
+//template<>
+//inline boost::property_tree::ptree toPropertyTree<{{classname}}>(const {{classname}}& val) {
+//    return {{classname}}Serializer::toPropertyTree(val);
+//}
+
+template<>
+inline std::shared_ptr<{{classname}}> fromPropertyTree<{{classname}}>(const boost::property_tree::ptree& pt) {
+    return {{classname}}Serializer::fromPropertyTree(pt);
+}
+
+template<>
+inline std::string toJsonString<{{classname}}>(const std::shared_ptr<{{classname}}>& val, bool prettyJson) {
+    return {{classname}}Serializer::toJsonString(val, prettyJson);
+}
+
+//template<>
+//inline std::string toJsonString<{{classname}}>(const {{classname}}& val, bool prettyJson) {
+//    return {{classname}}Serializer::toJsonString(val, prettyJson);
+//}
+
+template<>
+inline std::shared_ptr<{{classname}}> fromJsonString<{{classname}}>(const std::string& val) {
+    return {{classname}}Serializer::fromJsonString(val);
+}
+
+{{#modelNamespaceDeclarations}}
+}
+{{/modelNamespaceDeclarations}}
+
+{{/model}}
+{{/models}}

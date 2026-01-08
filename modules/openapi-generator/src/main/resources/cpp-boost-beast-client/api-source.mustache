@@ -7,14 +7,14 @@
 #include <array>
 #include <algorithm>
 
-#include <boost/lexical_cast.hpp>
 #include <boost/beast/http/status.hpp>
 #include <boost/format.hpp>
 #include <boost/version.hpp>
+#include <boost/lexical_cast.hpp>
+#include <boost/property_tree/ptree.hpp>
+#include <boost/property_tree/json_parser.hpp>
 #include <boost/beast/core/detail/base64.hpp>
 #include <boost/algorithm/string.hpp>
-#include <boost/property_tree/json_parser.hpp>
-
 
 #include "{{classname}}.h"
 
@@ -62,17 +62,14 @@ std::string base64encodeImpl(const std::string& str) {
 
 {{classname}}Exception::{{classname}}Exception(boost::beast::http::status statusCode, std::string what)
   : m_status(statusCode),
-    m_what(what)
-{
+    m_what(what) {
 }
 
-boost::beast::http::status {{classname}}Exception::getStatus() const
-{
+boost::beast::http::status {{classname}}Exception::getStatus() const {
     return m_status;
 }
 
-const char* {{classname}}Exception::what() const noexcept
-{
+const char* {{classname}}Exception::what() const noexcept {
     return m_what.c_str();
 }
 
@@ -159,11 +156,9 @@ const char* {{classname}}Exception::what() const noexcept
                               path,
                               requestBody,
                               headers);
-    }
-    catch(const std::exception& e) {
+    } catch(const std::exception& e) {
         handleStdException(e);
-    }
-    catch(...) {
+    } catch(...) {
         handleUncaughtException();
     }
 
@@ -181,7 +176,7 @@ const char* {{classname}}Exception::what() const noexcept
         {{^isString}}
         {{^isMap}}
         {{^isArray}}
-        result->fromJsonString(responseBody);
+        result.fromJsonString(responseBody);
         {{/isArray}}
         {{/isMap}}
         {{/isString}}
@@ -193,7 +188,7 @@ const char* {{classname}}Exception::what() const noexcept
         if (not responseBody.empty()) {
             std::stringstream responseStream(responseBody);
             boost::property_tree::ptree pt;
-            boost::property_tree::read_json(responseStream, pt);
+            boost::property_tree::json_parser::read_json(responseStream, pt);
             {{#additionalProperties}}
             for (const auto& kv : pt) {
                 result.insert(std::make_pair(kv.first, boost::lexical_cast<{{{dataType}}}>(kv.second.data())));
@@ -298,11 +293,9 @@ const char* {{classname}}Exception::what() const noexcept
                 path,
                 requestBody,
                 headers);
-    }
-    catch(const std::exception& e) {
+    } catch(const std::exception& e) {
         handleStdException(e);
-    }
-    catch(...) {
+    } catch(...) {
         handleUncaughtException();
     }
 
@@ -320,7 +313,7 @@ const char* {{classname}}Exception::what() const noexcept
         {{^isString}}
         {{^isMap}}
         {{^isArray}}
-        result->fromJsonString(responseBody);
+        result.fromJsonString(responseBody);
         {{/isArray}}
         {{/isMap}}
         {{/isString}}
@@ -332,7 +325,7 @@ const char* {{classname}}Exception::what() const noexcept
         if (not responseBody.empty()) {
             std::stringstream responseStream(responseBody);
             boost::property_tree::ptree pt;
-            boost::property_tree::read_json(responseStream, pt);
+            boost::property_tree::json_parser::read_json(responseStream, pt);
             {{#additionalProperties}}
             for (const auto& kv : pt) {
                 result.insert(std::make_pair(kv.first, boost::lexical_cast<{{{dataType}}}>(kv.second.data())));

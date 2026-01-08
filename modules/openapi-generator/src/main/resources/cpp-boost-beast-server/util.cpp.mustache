@@ -1,0 +1,86 @@
+
+#include "util.hpp"
+
+#include <boost/url.hpp>
+#include <boost/algorithm/string.hpp>
+#include <boost/lexical_cast.hpp>
+#include <boost/property_tree/ptree.hpp>
+#include <boost/property_tree/json_parser.hpp>
+
+{{#modelNamespaceDeclarations}}
+namespace {{this}} {
+{{/modelNamespaceDeclarations}}
+
+[[maybe_unused]]
+std::string selectPreferredContentType(const std::vector<std::string>& contentTypes) {
+    if (contentTypes.size() == 0) {
+        return "application/json";
+    }
+
+    if (contentTypes.size() == 1) {
+        return contentTypes.at(0);
+    }
+
+    static const std::array<std::string, 2> preferredTypes = {"json", "xml"};
+    for (const auto& preferredType: preferredTypes) {
+        const auto ret = std::find_if(contentTypes.cbegin(),
+        contentTypes.cend(),
+        [preferredType](const std::string& str) {
+            return str.find(preferredType) != std::string::npos;});
+        if (ret != contentTypes.cend()) {
+            return *ret;
+        }
+    }
+
+    return contentTypes.at(0);
+}
+
+std::string extractBodyContent(const boost::beast::http::request<boost::beast::http::string_body>& req) {
+    return req.body();
+}
+
+std::string extractFormParamsFromBody(const std::string& paramName, const std::string& body) {
+    boost::urls::url_view url("?" + body);
+    auto params = url.params();
+    for (const auto& param : params) {
+        if (param.key == paramName) {
+            return std::string(param.value);
+        }
+    }
+    return "";
+}
+
+std::string extractQueryParam(const std::string& target, const std::string& paramName) {
+    boost::urls::url_view url(target);
+    auto params = url.params();
+    for (const auto& param : params) {
+        if (param.key == paramName) {
+            return std::string(param.value);
+        }
+    }
+    return "";
+}
+
+std::string extractPathParam(const std::string& target, const std::string& pathTemplate, const std::string& paramName) {
+    // Simple path parameter extraction
+    // For path like "/pet/{petId}" and target "/pet/123", extract "123"
+    std::vector<std::string> templateParts;
+    std::vector<std::string> targetParts;
+    
+    boost::split(templateParts, pathTemplate, boost::is_any_of("/"));
+    
+    std::string targetPath = boost::urls::url_view(target).path();
+    boost::split(targetParts, targetPath, boost::is_any_of("/"));
+    
+    for (size_t i = 0; i < templateParts.size() && i < targetParts.size(); ++i) {
+        if (templateParts[i] == "{" + paramName + "}") {
+            return targetParts[i];
+        }
+    }
+    return "";
+}
+
+
+{{#modelNamespaceDeclarations}}
+}
+{{/modelNamespaceDeclarations}}

@@ -1,0 +1,20 @@
+export CC=/opt/homebrew/bin/gcc-15 
+export CXX=/opt/homebrew/bin/g++-15
+
+# Detect system configuration
+conan profile detect --force
+
+# See file for checking configuration
+conan profile path default  
+
+# Install dependencies
+conan install . --output-folder=build --build=missing
+
+# Build with cmake
+cd build
+cmake .. -DCMAKE_TOOLCHAIN_FILE=conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release
+cmake --build .
+
+# Build with cmake >= 3.23 (or >= 3.15 managed by conan)
+cmake --preset conan-release
+cmake --build --preset conan-release

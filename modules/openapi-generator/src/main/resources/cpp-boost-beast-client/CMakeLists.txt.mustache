@@ -1,8 +1,8 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.23)
 project(project-name)
 
-find_package(Boost 1.88 REQUIRED COMPONENTS system)
-
+find_package(Boost REQUIRED COMPONENTS system)
+find_package(OpenSSL REQUIRED)
 
 if (MSVC)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W4")
@@ -10,12 +10,11 @@ else ()
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC -Wall")
 endif ()
 
-
-set(LIBRARY_NAME client)
+set(LIBRARY_NAME {{{apiPackage}}}Client)
 
 add_library(${LIBRARY_NAME} SHARED)
 
-set_property(TARGET ${LIBRARY_NAME} PROPERTY CXX_STANDARD 17)
+set_property(TARGET ${LIBRARY_NAME} PROPERTY CXX_STANDARD 20)
 set_property(TARGET ${LIBRARY_NAME} PROPERTY CXX_STANDARD_REQUIRED ON)
 set_property(TARGET ${LIBRARY_NAME} PROPERTY CXX_EXTENSIONS OFF)
 
@@ -24,7 +23,6 @@ target_sources(${LIBRARY_NAME} PRIVATE
 {{#models}}
 {{#model}}
     model/{{classname}}.cpp
-    model/{{classname}}-builder.cpp
 {{/model}}
 {{/models}}
 # apis
@@ -36,13 +34,12 @@ target_sources(${LIBRARY_NAME} PRIVATE
 {{/apis}}
 {{/apiInfo}}
 # other
-    api/HttpClientImpl.cpp
 )
 
 
-target_link_libraries(${LIBRARY_NAME} PUBLIC boost_system ssl crypto)
+target_link_libraries(${LIBRARY_NAME} PUBLIC boost::boost ssl crypto)
 
-target_include_directories(${LIBRARY_NAME} PUBLIC model api ${CMAKE_CURRENT_LIST_DIR})
+target_include_directories(${LIBRARY_NAME} PUBLIC include model api ${CMAKE_CURRENT_LIST_DIR})
 
 
 install(TARGETS ${LIBRARY_NAME} RUNTIME DESTINATION bin LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)

@@ -1,0 +1,24 @@
+{{>licenseInfo}}
+#include "../include/BuilderBase.h"
+
+{{#modelNamespaceDeclarations}}
+namespace {{this}} {
+{{/modelNamespaceDeclarations}}
+
+BuilderBase::BuilderBase() {
+}
+BuilderBase::~BuilderBase() {
+}
+
+std::string BuilderBase::toJsonStringconst std::shared_ptr<T>& obj, bool prettyJson /* = false */) const {
+    return toJsonString_internal(prettyJson);
+}
+
+std::shared_ptr<T> BuilderBase::fromJsonString(std::string const& jsonString) {
+    fromJsonString_internal(jsonString);
+}
+
+
+{{#modelNamespaceDeclarations}}
+}
+{{/modelNamespaceDeclarations}}

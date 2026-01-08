@@ -1,0 +1,79 @@
+cmake_minimum_required(VERSION 3.23)
+
+project(project_name VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+#target_compile_features(${TARGET_NAME} PUBLIC cxx_std_20)
+## Avoid accidental extensions
+#set_target_properties(${TARGET_NAME} PROPERTIES
+#    CXX_STANDARD 20
+#    CXX_STANDARD_REQUIRED ON
+#    CXX_EXTENSIONS OFF
+#)
+
+# Conan toolchain & deps (Conan 2, after: conan install . --output-folder=build --build=missing)
+if(EXISTS "${CMAKE_BINARY_DIR}/conan_toolchain.cmake")
+    include(${CMAKE_BINARY_DIR}/conan_toolchain.cmake)
+endif()
+if(EXISTS "${CMAKE_BINARY_DIR}/conan_dependencies.cmake")
+    include(${CMAKE_BINARY_DIR}/conan_dependencies.cmake)
+endif()
+# Vcpkg integration - include this before any find_package() calls
+if(DEFINED CMAKE_TOOLCHAIN_FILE)
+    # Vcpkg toolchain is passed via CMAKE_TOOLCHAIN_FILE variable
+    message(STATUS "Using Vcpkg toolchain from: ${CMAKE_TOOLCHAIN_FILE}")
+endif()
+
+# Request Boost components explicitly
+find_package(Boost CONFIG REQUIRED COMPONENTS headers system url)
+# If you enabled boost:url, add it:
+if(TARGET Boost::url)
+    set(BOOST_URL_AVAILABLE TRUE)
+endif()
+find_package(OpenSSL REQUIRED)
+
+set(TARGET_NAME {{{apiPackage}}}Stubs)
+
+# Collect generated sources
+file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/.openapi-generator/FILES" GENERATED_SOURCES_RAW)
+list(FILTER GENERATED_SOURCES_RAW INCLUDE REGEX ".*\\.cpp$")
+set(GENERATED_SOURCES ${GENERATED_SOURCES_RAW})
+
+set(GENERATED_SOURCES_INCLUDE_DIRS
+    ${CMAKE_CURRENT_LIST_DIR}/model
+    ${CMAKE_CURRENT_LIST_DIR}/api
+    ${CMAKE_CURRENT_LIST_DIR}/include
+    ${CMAKE_CURRENT_LIST_DIR}
+)
+
+add_library(${TARGET_NAME} SHARED ${GENERATED_SOURCES})
+
+target_include_directories(${TARGET_NAME}
+    PUBLIC
+        ${GENERATED_SOURCES_INCLUDE_DIRS}
+)
+
+if (MSVC)
+    target_compile_options(${TARGET_NAME} PRIVATE /W4)
+else()
+    target_compile_options(${TARGET_NAME} PRIVATE -Wall -Wextra -Wpedantic -fPIC)
+endif()
+
+# Link Boost + OpenSSL + threading (Beast/asio often need pthread)
+target_link_libraries(${TARGET_NAME}
+    PUBLIC
+        Boost::boost
+        Boost::url
+        OpenSSL::SSL
+        OpenSSL::Crypto
+    PRIVATE
+        Threads::Threads
+)
+
+# If Boost::url is available (Conan option), link it:
+if(BOOST_URL_AVAILABLE)
+    target_link_libraries(${TARGET_NAME} PUBLIC Boost::url)
+endif()

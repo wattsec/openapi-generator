@@ -20,8 +20,7 @@ namespace {{this}} {
 HttpClientImpl::HttpClientImpl(const std::string &host,
                                const std::string &port,
                                const int httpVersion /* = 11 */)
-  : m_host(host), m_port(port), m_httpVersion(httpVersion)
-{
+  : m_host(host), m_port(port), m_httpVersion(httpVersion) {
 }
 
 std::pair<boost::beast::http::status, std::string>

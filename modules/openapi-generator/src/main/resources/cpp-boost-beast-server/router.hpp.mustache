@@ -1,0 +1,39 @@
+#pragma once
+
+#include "context.hpp"
+#include "routerinfo.hpp"
+#include "controller.hpp"
+#include <boost/beast.hpp>
+#include <functional>
+#include <map>
+#include <memory>
+#include <regex>
+#include <string>
+
+{{#utilNamespaceDeclarations}}
+namespace {{this}} {
+{{/utilNamespaceDeclarations}}
+
+namespace http = boost::beast::http;
+
+class Router {
+private:
+  std::vector<RouteInfo> routes;
+  std::string prefix;
+
+  std::vector<std::string> splitPath(const std::string &path);
+
+public:
+  Router() = default;
+  virtual ~Router() = default;
+
+  void addRoute(http::verb method, const std::string &pathPattern,
+                std::function<void(const std::shared_ptr<Context>&)> handler);
+  virtual bool route(const std::shared_ptr<Context>& ctx);
+  void setPrefix(const std::string &prefix);
+  void registerController(const std::shared_ptr<Controller> controller);
+};
+
+{{#utilNamespaceDeclarations}}
+}
+{{/utilNamespaceDeclarations}}

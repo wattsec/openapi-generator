@@ -27,8 +27,7 @@ using namespace {{modelNamespace}};
 ///
 /// Exception to flag problems in the api's
 ///
-class {{classname}}Exception: public std::exception
-{
+class {{classname}}Exception: public std::exception {
 public:
     {{classname}}Exception(boost::beast::http::status statusCode, std::string what);
 

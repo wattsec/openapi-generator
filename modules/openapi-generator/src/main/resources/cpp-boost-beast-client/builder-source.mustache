@@ -1,0 +1,31 @@
+{{>licenseInfo}}
+{{#models}}{{#model}}
+
+#include "{{classname}}Builder.h"
+#include "{{classname}}.h"
+
+#include <rfl/json.hpp>
+#include <rfl.hpp>
+
+{{#modelNamespaceDeclarations}}
+namespace {{this}} {
+{{/modelNamespaceDeclarations}}
+
+
+std::string {{classname}}Builder::toJsonString(const std::shared_ptr<{{classname}}>& obj, bool prettyJson /* = false */) const {
+    std::string result = rfl::json::write(*obj);
+    return result;
+}
+
+std::shared_ptr<{{classname}}> {{classname}}Builder::fromJsonString(std::string const& jsonString) {
+    auto result = rfl::json::read<{{classname}}>(jsonString).value();
+    return result;
+}
+
+
+{{#modelNamespaceDeclarations}}
+}
+{{/modelNamespaceDeclarations}}
+
+{{/model}}
+{{/models}}

@@ -1,0 +1,19 @@
+#include "controller.hpp"
+
+{{#utilNamespaceDeclarations}}
+namespace {{this}} {
+{{/utilNamespaceDeclarations}}
+
+void Controller::addRoute(std::string method, const std::string &pathPattern,
+                      std::function<void(const std::shared_ptr<Context>&)> handler) {
+  boost::beast::http::verb httpMethod = boost::beast::http::string_to_verb(method);
+  routes.push_back({httpMethod, pathPattern, handler});
+}
+
+std::vector<RouteInfo> Controller::getRoutes() const {
+  return routes;
+}
+
+{{#utilNamespaceDeclarations}}
+}
+{{/utilNamespaceDeclarations}}

@@ -1,0 +1,78 @@
+{{>licenseInfo}}
+{{#operations}}
+
+#include <memory>
+#include <boost/asio.hpp>
+#include <boost/beast/core.hpp>
+#include <boost/beast/http.hpp>
+#include <boost/property_tree/ptree.hpp>
+#include <boost/property_tree/json_parser.hpp>
+#include <boost/lexical_cast.hpp>
+#include <boost/algorithm/string.hpp>
+#include <boost/url.hpp>
+
+#include "{{classname}}.h"
+
+{{#apiNamespaceDeclarations}}
+namespace {{this}} {
+{{/apiNamespaceDeclarations}}
+
+using namespace {{modelNamespace}};
+using namespace {{utilNamespace}};
+
+{{classname}}Exception::{{classname}}Exception(boost::beast::http::status status_code, std::string what)
+  : m_status(status_code),
+    m_what(what)
+{
+
+}
+boost::beast::http::status {{classname}}Exception::getStatus() const
+{
+    return m_status;
+}
+const char* {{classname}}Exception::what() const noexcept
+{
+    return m_what.c_str();
+}
+
+namespace {{classname}}Resources {
+
+{{classname}}::{{classname}}(const std::string& basePath /*= "{{contextPath}}"*/) : basePath(basePath) {
+{{#operation}}
+    addRoute("{{httpMethod}}","{{path}}",[this](const std::shared_ptr<Context>& ctx) { handleRequest{{vendorExtensions.x-codegen-resource-name}}(ctx); });
+{{/operation}}
+
+}
+
+
+{{#operation}}
+void {{classname}}::handleRequest{{vendorExtensions.x-codegen-resource-name}}(std::shared_ptr<Context> ctx) {
+    {{#lambda.indented}}
+    {{>api-source-HandlerBody}}{{! prevent indent}}
+    {{/lambda.indented}}
+}
+
+{{/operation}}
+
+std::pair<boost::beast::http::status, std::string> {{classname}}::handle{{classname}}Exception(const {{classname}}Exception& e)
+{
+    return std::make_pair<boost::beast::http::status, std::string>(e.getStatus(), e.what());
+}
+
+std::pair<boost::beast::http::status, std::string> {{classname}}::handleStdException(const std::exception& e)
+{
+    return std::make_pair<boost::beast::http::status, std::string>(boost::beast::http::status::internal_server_error, e.what());
+}
+
+std::pair<boost::beast::http::status, std::string> {{classname}}::handleUnspecifiedException()
+{
+    return std::make_pair<boost::beast::http::status, std::string>(boost::beast::http::status::internal_server_error, "Unknown exception occurred");
+}
+
+}
+
+{{#apiNamespaceDeclarations}}
+}
+{{/apiNamespaceDeclarations}}
+
+{{/operations}}

@@ -1,0 +1,180 @@
+auto &req = ctx->getRequest();
+
+// Extract body and form params from request
+{{#hasBodyParam}}
+std::string bodyContent = extractBodyContent(req);
+{{#bodyParams}}
+{{#isModel}}
+auto {{paramName}} = extractJsonModelBodyParam<{{{baseType}}}>(bodyContent);
+{{/isModel}}
+{{#isArray}}
+auto {{paramName}} = extractJsonArrayBodyParam<{{{baseType}}}>(bodyContent);
+{{/isArray}}
+{{#isMap}}
+{{{dataType}}} {{paramName}}; // TODO
+{{/isMap}}
+{{^isModel}}
+{{^isArray}}
+{{^isMap}}
+auto {{paramName}} = boost::lexical_cast<{{{dataType}}}>(bodyContent);
+{{/isMap}}
+{{/isArray}}
+{{/isModel}}
+{{/bodyParams}}
+{{/hasBodyParam}}
+{{#hasFormParams}}
+std::string bodyContent = extractBodyContent(req);
+{{#formParams}}
+{{#isContainer}}
+std::string {{{paramName}}}_raw = extractFormParamsFromBody("{{paramName}}", bodyContent);
+{{{dataType}}} {{{paramName}}};
+boost::split({{{paramName}}}, {{{paramName}}}_raw, boost::is_any_of(","));
+{{/isContainer}}
+{{^isContainer}}
+auto {{paramName}} = boost::lexical_cast<{{{dataType}}}>(extractFormParamsFromBody("{{paramName}}", bodyContent));
+{{/isContainer}}
+{{/formParams}}
+{{/hasFormParams}}
+{{#hasPathParams}}
+// Getting the path params
+std::string target = std::string(req.target());
+{{#pathParams}}
+{{#isPrimitiveType}}
+{{{dataType}}} {{{paramName}}} = boost::lexical_cast<{{{dataType}}}>(ctx->getPathParam("{{{baseName}}}"));
+{{/isPrimitiveType}}
+{{/pathParams}}
+{{/hasPathParams}}
+{{#hasQueryParams}}
+// Getting the query params
+std::string target = std::string(req.target());
+{{#queryParams}}
+{{#isPrimitiveType}}
+std::string {{{paramName}}}_str = ctx->getQueryParam("{{{paramName}}}");
+{{{dataType}}} {{{paramName}}} = {{{paramName}}}_str.empty() ? {{{defaultValue}}} : boost::lexical_cast<{{{dataType}}}>({{{paramName}}}_str);
+{{/isPrimitiveType}}
+{{^isPrimitiveType}}
+{{#isArray}}
+std::string {{{paramName}}}_raw = ctx->getQueryParam("{{{paramName}}}");
+{{{dataType}}} {{{paramName}}};
+std::vector<std::string> {{{paramName}}}_temp;
+boost::split({{{paramName}}}_temp, {{{paramName}}}_raw, boost::is_any_of(","));
+{{#items}}
+{{#isString}}
+std::copy({{{paramName}}}_temp.begin(), {{{paramName}}}_temp.end(), std::inserter({{{paramName}}}, std::next({{{paramName}}}.begin())));
+{{/isString}}
+{{^isString}}
+std::transform({{{paramName}}}_temp.begin(), {{{paramName}}}_temp.end(), std::back_inserter({{{paramName}}}), [](const auto& i){ {{{dataType}}} ret; ret.fromString(i); return ret;});
+{{/isString}}
+{{/items}}
+{{/isArray}}
+{{#isMap}}
+std::stringstream {{{paramName}}}_raw(ctx->QueryParam(target, "{{{paramName}}}"));
+boost::property_tree::ptree {{{paramName}}}_pt;
+boost::property_tree::json_parser::read_json({{{paramName}}}_raw,{{{paramName}}}_pt);
+{{{dataType}}} {{{paramName}}} = {{{defaultValue}}};
+for (auto& item: {{{paramName}}}_pt) {
+    {{{paramName}}}.emplace(item.first, item.second.get_value<{{{baseType}}}>());
+}
+{{/isMap}}
+{{/isPrimitiveType}}
+{{/queryParams}}
+{{/hasQueryParams}}
+{{#hasHeaderParams}}
+// Getting the headers
+{{#headerParams}}
+{{#isPrimitiveType}}
+std::string {{{paramName}}}_str = std::string(req["{{{baseName}}}"]);
+{{{dataType}}} {{{paramName}}} = {{{paramName}}}_str.empty() ? {{{defaultValue}}} : boost::lexical_cast<{{{dataType}}}>({{{paramName}}}_str);
+{{/isPrimitiveType}}
+{{#isContainer}}
+std::string {{{paramName}}}_raw = std::string(req["{{{paramName}}}"]);
+{{{dataType}}} {{{paramName}}};
+boost::split({{{paramName}}}, {{{paramName}}}_raw, boost::is_any_of(","));
+{{/isContainer}}
+{{/headerParams}}
+{{/hasHeaderParams}}
+
+boost::beast::http::status status_code = boost::beast::http::status::internal_server_error;
+{{#returnType}}
+{{#isModel}}
+auto resultObject = std::make_shared<{{{.}}}>();
+{{/isModel}}
+{{^isModel}}
+//{{{.}}} resultObject = {{{defaultResponse}}};
+auto resultObject = std::make_shared<{{{.}}}>();
+{{/isModel}}
+{{/returnType}}
+std::string result = "";
+
+try {
+{{#returnType}}
+    std::tie(status_code, resultObject) =
+{{/returnType}}
+{{^returnType}}
+    status_code =
+{{/returnType}}
+        this->handleFunc{{vendorExtensions.x-codegen-resource-name}}({{#allParams}}{{paramName}}{{^-last}}, {{/-last}}{{/allParams}});
+} catch(const {{classname}}Exception& e) {
+    std::tie(status_code, result) = handle{{classname}}Exception(e);
+} catch(const std::exception& e) {
+    std::tie(status_code, result) = handleStdException(e);
+} catch(...) {
+    std::tie(status_code, result) = handleUnspecifiedException();
+}
+
+std::multimap< std::string, std::string > responseHeaders {};
+static const std::vector<std::string> contentTypes{
+{{#hasProduces}}
+    {{#produces}}"{{{mediaType}}}",{{/produces}}
+{{/hasProduces}}
+{{^hasProduces}}
+    "application/json"
+{{/hasProduces}}
+};
+static const std::string acceptTypes{
+{{#hasConsumes}}
+    "{{#consumes}}{{{mediaType}}}, {{/consumes}}"
+{{/hasConsumes}}
+};
+
+{{#responses}}
+if (static_cast<int>(status_code) == {{code}}) {
+{{#is2xx}}
+    responseHeaders.insert(std::make_pair("Content-Type", selectPreferredContentType(contentTypes)));
+    if (!acceptTypes.empty()) {
+        responseHeaders.insert(std::make_pair("Accept", acceptTypes));
+    }
+{{/is2xx}}
+{{^is2xx}}
+    responseHeaders.insert(std::make_pair("Content-Type", "text/plain"));
+    result = "{{message}}";
+{{/is2xx}}
+
+{{#returnType}}
+{{#isModel}}
+{{#isString}}
+    result = resultObject;
+{{/isString}}
+{{^isString}}
+{{^isMap}}
+    result = toJsonString(resultObject);
+{{/isMap}}
+{{/isString}}
+{{/isModel}}
+{{#isMap}}
+    result = convertMapResponse(resultObject);
+{{/isMap}}
+{{/returnType}}
+{{#headers}}
+    // Description: {{{description}}}
+    responseHeaders.insert(std::make_pair("{{baseName}}", ""));
+{{/headers}}
+    ctx->setResponse(status_code, result.empty() ? "{}" : result, responseHeaders);
+    return;
+}
+{{/responses}}
+
+// Default response
+ctx->setResponse(status_code, result, std::multimap< std::string, std::string >({{"Content-Type", "text/plain"}}));
+return;
+

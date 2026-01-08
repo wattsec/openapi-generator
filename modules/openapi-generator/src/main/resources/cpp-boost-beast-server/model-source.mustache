@@ -1,0 +1,251 @@
+{{>licenseInfo}}
+{{#models}}{{#model}}
+
+#include "{{classname}}.h"
+
+#include <string>
+#include <vector>
+#include <map>
+#include <sstream>
+#include <stdexcept>
+#include <regex>
+{{#hasEnums}}
+#include <algorithm>
+{{/hasEnums}}
+#include <boost/lexical_cast.hpp>
+#include <boost/property_tree/ptree.hpp>
+#include <boost/property_tree/json_parser.hpp>
+
+using boost::property_tree::ptree;
+using boost::property_tree::read_json;
+using boost::property_tree::write_json;
+
+{{#modelNamespaceDeclarations}}
+namespace {{this}} {
+{{/modelNamespaceDeclarations}}
+
+{{#isEnum}}
+std::string {{classname}}::toString() const {
+    return boost::lexical_cast<std::string>(getEnumValue());
+}
+
+void {{classname}}::fromString(const std::string& str) {
+    setEnumValue(boost::lexical_cast<{{{dataType}}}>(str));
+}
+
+{{{dataType}}} {{classname}}::getEnumValue() const {
+    return m_{{{name}}}EnumValue;
+}
+
+void {{classname}}::setEnumValue(const {{{dataType}}}& val) {
+    static const std::array<{{#complexType}}{{{.}}}{{/complexType}}{{^complexType}}{{{dataType}}}{{/complexType}}, {{#allowableValues}}{{#enumVars}}{{#-last}}{{-index}}{{/-last}}{{/enumVars}}{{/allowableValues}}> allowedValues = {
+        {{#allowableValues}}{{#enumVars}}{{^isNumeric}}"{{/isNumeric}}{{{value}}}{{^isNumeric}}"{{/isNumeric}}{{^-last}}, {{/-last}}{{/enumVars}}{{/allowableValues}}
+    };
+    if (std::find(allowedValues.begin(), allowedValues.end(), val) != allowedValues.end()) {
+        m_{{{name}}}EnumValue = val;
+    } else {
+        throw std::runtime_error("Value " + boost::lexical_cast<std::string>(val) + " not allowed");
+    }
+}
+{{/isEnum}}
+
+{{#vars}}
+{{^isModel}}
+{{{dataType}}} {{classname}}::{{getter}}() const {
+    return m_{{name}};
+}
+
+void {{classname}}::{{setter}}({{{dataType}}} value) {
+	{{#isEnum}}
+    static const std::array<{{#complexType}}{{{.}}}{{/complexType}}{{^complexType}}{{{dataType}}}{{/complexType}}, {{#allowableValues}}{{#enumVars}}{{#-last}}{{-index}}{{/-last}}{{/enumVars}}{{/allowableValues}}> allowedValues = {
+        {{#allowableValues}}{{#enumVars}}{{^isNumeric}}"{{/isNumeric}}{{{value}}}{{^isNumeric}}"{{/isNumeric}}{{^-last}}, {{/-last}}{{/enumVars}}{{/allowableValues}}
+    };
+
+	{{#isContainer}}
+    {{#isMap}}
+    for (const auto &v: value) {
+        if (std::find(allowedValues.begin(), allowedValues.end(), v.first) == allowedValues.end()) {
+            throw std::runtime_error("Value " + boost::lexical_cast<std::string>(v.first) + " not allowed");
+        }
+    }
+    m_{{name}} = value;
+    {{/isMap}}
+    {{^isMap}}
+    for (const auto &v: value) {
+        if (std::find(allowedValues.begin(), allowedValues.end(), v) == allowedValues.end()) {
+            throw std::runtime_error("Value " + boost::lexical_cast<std::string>(v) + " not allowed");
+        }
+    }
+    {{/isMap}}
+    {{/isContainer}}
+	{{^isContainer}}
+    if (std::find(allowedValues.begin(), allowedValues.end(), value) != allowedValues.end()) {
+		m_{{name}} = value;
+	} else {
+		throw std::runtime_error("Value " + boost::lexical_cast<std::string>(value) + " not allowed");
+	}
+    {{/isContainer}}
+    {{/isEnum}}
+    {{^isEnum}}
+    m_{{name}} = value;
+    {{/isEnum}}
+}
+{{/isModel}}
+{{#isModel}}
+std::shared_ptr<{{{dataType}}}> {{classname}}::{{getter}}() const {
+    return m_{{name}};
+}
+
+void {{classname}}::{{setter}}(const std::shared_ptr<{{{dataType}}}>& value) {
+    m_{{name}} = value;
+}
+{{/isModel}}
+
+{{/vars}}
+
+
+//std::string {{classname}}Serializer::toJsonString(const {{classname}}& val, bool prettyJson /* = false */) {
+//	return {{classname}}Serializer::toJsonString(val.shared_from_this(), prettyJson);
+//}
+
+std::string {{classname}}Serializer::toJsonString(const std::shared_ptr<const {{classname}}>& val, bool prettyJson /* = false */) {
+	std::stringstream ss;
+	write_json(ss, {{classname}}Serializer::toPropertyTree(val), prettyJson);
+    // workaround inspired by: https://stackoverflow.com/a/56395440
+    std::regex reg("\\\"([0-9]+\\.{0,1}[0-9]*)\\\"");
+    std::string result = std::regex_replace(ss.str(), reg, "$1");
+    return result;
+}
+
+std::shared_ptr<{{classname}}> {{classname}}Serializer::fromJsonString(std::string const& jsonString) {
+	std::stringstream ss(jsonString);
+	ptree pt;
+	read_json(ss,pt);
+	return {{classname}}Serializer::fromPropertyTree(pt);
+}
+
+//ptree {{classname}}Serializer::toPropertyTree(const {{classname}}& val) {
+//    return {{classname}}Serializer::toPropertyTree(val.shared_from_this());
+//}
+
+ptree {{classname}}Serializer::toPropertyTree(const std::shared_ptr<const {{classname}}>& val) {
+	ptree pt;
+	ptree tmp_node;
+	{{#vars}}
+	{{^isContainer}}
+	{{#isPrimitiveType}}
+	pt.put("{{baseName}}", val->{{getter}}());
+	{{/isPrimitiveType}}
+	{{^isPrimitiveType}}
+	{{#isString}}
+	pt.put("{{baseName}}", val->{{getter}}());
+	{{/isString}}
+	{{#isDate}}
+	pt.put("{{baseName}}", val->{{getter}}());
+	{{/isDate}}
+	{{#isDateTime}}
+	pt.put("{{baseName}}", val->{{getter}}());
+	{{/isDateTime}}
+	{{#isModel}}
+    if (val->{{getter}}())
+	    pt.add_child("{{baseName}}", model::toPropertyTree(val->{{getter}}()));
+	{{/isModel}}
+	{{/isPrimitiveType}}
+	{{/isContainer}}
+	{{#isContainer}}
+	// generate tree for {{name}}
+    {{#isMap}}
+    {{^isModel}}
+    if (!m_{{name}}.empty()) {
+        tmp_node = model::toPropertyTree(val->{{getter}}());
+        pt.add_child("{{baseName}}", tmp_node);
+    }
+    {{/isModel}}
+    {{/isMap}}
+    tmp_node.clear();
+    {{^isMap}}
+	if (!val->{{getter}}().empty()) {
+        tmp_node = model::toPropertyTree(val->{{getter}}());
+		pt.add_child("{{baseName}}", tmp_node);
+		tmp_node.clear();
+	}
+    {{/isMap}}
+	{{/isContainer}}
+	{{/vars}}
+	return pt;
+}
+
+std::shared_ptr<{{classname}}> {{classname}}Serializer::fromPropertyTree(ptree const &pt) {
+    auto val = std::make_shared<{{classname}}>();
+	{{#vars}}
+	{{^isContainer}}
+	{{^isEnum}}
+	{{#isPrimitiveType}}
+	val->{{setter}}(pt.get("{{baseName}}", {{{defaultValue}}}));
+	{{/isPrimitiveType}}
+	{{^isPrimitiveType}}
+	{{#isString}}
+	val->{{setter}}(pt.get("{{baseName}}", {{{defaultValue}}}));
+	{{/isString}}
+	{{#isDate}}
+	val->{{setter}}(pt.get("{{baseName}}", {{{defaultValue}}}));
+	{{/isDate}}
+	{{#isDateTime}}
+	val->{{setter}}(pt.get("{{baseName}}", {{{defaultValue}}}));
+	{{/isDateTime}}
+	{{/isPrimitiveType}}
+	{{/isEnum}}
+	{{#isEnum}}
+	val->{{setter}}(pt.get("{{baseName}}", {{{defaultValue}}}));
+	{{/isEnum}}
+	{{#isModel}}
+	if (pt.get_child_optional("{{baseName}}")) {
+        val->{{setter}}(model::fromPropertyTree<{{{dataType}}}>(pt.get_child("{{baseName}}")));
+	}
+	{{/isModel}}
+	{{/isContainer}}
+	{{#isContainer}}
+    {{#isMap}}
+    if (pt.get_child_optional("{{baseName}}")) {
+        val->{{setter}}(model::fromPropertyTree<{{{dataType}}}>(pt.get_child("{{baseName}}")));
+    }
+    {{/isMap}}
+    {{^isMap}}
+    {{^isModelContainer}}
+	// push all items of {{name}} into member
+	if (pt.get_child_optional("{{baseName}}")) {
+        val->{{setter}}(model::fromPropertyTree<{{{dataType}}}>(pt.get_child("{{baseName}}")));
+	}
+    {{/isModelContainer}}
+    {{#isModelContainer}}
+    // generate new {{complexType}} Object for each item and assign it to the current
+    if (pt.get_child_optional("{{baseName}}")) {
+        val->{{setter}}(model::fromPropertyTree<{{{dataType}}}>(pt.get_child("{{baseName}}")));
+    }
+    {{/isModelContainer}}
+    {{/isMap}}
+	{{/isContainer}}
+	{{/vars}}
+    
+    return val;
+}
+
+std::vector<std::shared_ptr<{{classname}}>> {{classname}}Serializer::createVectorFromJsonString(const std::string& json) {
+    std::stringstream sstream(json);
+    boost::property_tree::ptree pt;
+    boost::property_tree::json_parser::read_json(sstream,pt);
+
+    auto vec = std::vector<std::shared_ptr<{{classname}}>>();
+    for (const auto& child: pt) {
+        vec.emplace_back({{{classname}}}Serializer::fromPropertyTree(child.second));
+    }
+
+    return vec;
+}
+
+{{#modelNamespaceDeclarations}}
+}
+{{/modelNamespaceDeclarations}}
+
+{{/model}}
+{{/models}}

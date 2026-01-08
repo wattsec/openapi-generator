@@ -1,0 +1,22 @@
+#pragma once
+
+#include "routerinfo.hpp"
+
+{{#utilNamespaceDeclarations}}
+namespace {{this}} {
+{{/utilNamespaceDeclarations}}
+
+class Controller {
+protected:
+  std::vector<RouteInfo> routes;
+
+public:
+  virtual void addRoute(std::string method, const std::string &pathPattern,
+                std::function<void(const std::shared_ptr<Context>&)> handler);
+
+  virtual std::vector<RouteInfo> getRoutes() const;
+};
+
+{{#utilNamespaceDeclarations}}
+}
+{{/utilNamespaceDeclarations}}

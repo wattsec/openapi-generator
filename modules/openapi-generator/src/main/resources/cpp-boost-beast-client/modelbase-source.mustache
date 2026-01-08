@@ -1,18 +1,15 @@
 {{>licenseInfo}}
-#include "{{packageName}}/ModelBase.h"
+#include "../include/ModelBase.h"
 
 {{#modelNamespaceDeclarations}}
 namespace {{this}} {
 {{/modelNamespaceDeclarations}}
 
-ModelBase::ModelBase(): m_IsSet(false)
-{
+ModelBase::ModelBase(): m_IsSet(false) {
 }
-ModelBase::~ModelBase()
-{
+ModelBase::~ModelBase() {
 }
-bool ModelBase::isSet() const
-{
+bool ModelBase::isSet() const {
     return m_IsSet;
 }
 utility::string_t ModelBase::toString( const bool val )

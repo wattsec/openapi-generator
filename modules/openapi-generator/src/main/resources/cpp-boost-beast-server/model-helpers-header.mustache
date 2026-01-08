@@ -1,0 +1,198 @@
+{{>licenseInfo}}
+
+#pragma once
+
+{{{defaultInclude}}}
+
+#include <string>
+#include <map>
+#include <vector>
+#include <set>
+#include <memory>
+#include <regex>
+#include <boost/property_tree/ptree.hpp>
+#include <boost/property_tree/json_parser.hpp>
+
+
+{{#modelNamespaceDeclarations}}
+namespace {{this}} {
+{{/modelNamespaceDeclarations}}
+
+//template<class T>
+//boost::property_tree::ptree toPropertyTree(const T& val) {
+//    boost::property_tree::ptree pt;
+//    pt.put_value(val);
+//    return pt;
+//}
+
+template<class T>
+boost::property_tree::ptree toPropertyTree(const std::shared_ptr<T>& val) {
+    boost::property_tree::ptree pt;
+    pt.put_value(val);
+    return pt;
+}
+
+template <class T>
+boost::property_tree::ptree toPropertyTree(const std::vector<std::shared_ptr<T>> & val) {
+    boost::property_tree::ptree pt;
+    for (auto &childEntry : val) {
+        boost::property_tree::ptree childNode = toPropertyTree(childEntry);
+        pt.push_back(std::make_pair("", childNode));
+    }
+    return pt;
+}
+
+template <class T>
+boost::property_tree::ptree toPropertyTree(const std::map<std::string, std::shared_ptr<T>> & val) {
+    boost::property_tree::ptree pt;
+    for (auto &childEntry : val) {
+        boost::property_tree::ptree childNode = toPropertyTree(childEntry.second);
+        pt.push_back(boost::property_tree::ptree::value_type(childEntry.first, childNode));
+    }
+    return pt;
+}
+
+template <class T>
+boost::property_tree::ptree toPropertyTree(const std::set<T> & val) {
+    boost::property_tree::ptree pt;
+    for (auto &childEntry : val) {
+        boost::property_tree::ptree childNode = toPropertyTree(childEntry);
+        pt.push_back(std::make_pair("", childNode));
+    }
+    return pt;
+}
+
+
+//template<class T>
+//std::string toJsonString(const T& val, bool prettyJson = false) {
+//    std::stringstream ss;
+//	write_json(ss, toJsonString(val), prettyJson);
+//    // workaround inspired by: https://stackoverflow.com/a/56395440
+//    std::regex reg("\\\"([0-9]+\\.{0,1}[0-9]*)\\\"");
+//    std::string result = std::regex_replace(ss.str(), reg, "$1");
+//    return result;
+//}
+
+template<class T>
+std::string toJsonString(const std::shared_ptr<T>& val, bool prettyJson = false) {
+    std::stringstream ss;
+	write_json(ss, toJsonString(val), prettyJson);
+    // workaround inspired by: https://stackoverflow.com/a/56395440
+    std::regex reg("\\\"([0-9]+\\.{0,1}[0-9]*)\\\"");
+    std::string result = std::regex_replace(ss.str(), reg, "$1");
+    return result;
+}
+
+template <class T>
+std::string toJsonString(const std::vector<std::shared_ptr<T>> & val, bool prettyJson = false) {
+    std::stringstream ss;
+	write_json(ss, toJsonString(val), prettyJson);
+    // workaround inspired by: https://stackoverflow.com/a/56395440
+    std::regex reg("\\\"([0-9]+\\.{0,1}[0-9]*)\\\"");
+    std::string result = std::regex_replace(ss.str(), reg, "$1");
+    return result;
+}
+
+template <class T>
+std::string toJsonString(const std::map<std::string, T> & val, bool prettyJson = false) {
+    std::stringstream ss;
+	write_json(ss, toJsonString(val), prettyJson);
+    // workaround inspired by: https://stackoverflow.com/a/56395440
+    std::regex reg("\\\"([0-9]+\\.{0,1}[0-9]*)\\\"");
+    std::string result = std::regex_replace(ss.str(), reg, "$1");
+    return result;
+}
+
+template <class T>
+std::string toJsonString(const std::set<T> & val, bool prettyJson = false) {
+    std::stringstream ss;
+	write_json(ss, toJsonString(val), prettyJson);
+    // workaround inspired by: https://stackoverflow.com/a/56395440
+    std::regex reg("\\\"([0-9]+\\.{0,1}[0-9]*)\\\"");
+    std::string result = std::regex_replace(ss.str(), reg, "$1");
+    return result;
+}
+
+
+template<typename T>
+struct is_vector {
+    static constexpr bool value = false;
+};
+
+template<typename... C>
+struct is_vector<std::vector<C...>> {
+    static constexpr bool value = true;
+};
+
+template<typename T>
+struct is_map {
+    static constexpr bool value = false;
+};
+
+template<typename... C>
+struct is_map<std::map<C...>> {
+    static constexpr bool value = true;
+};
+
+template<typename T>
+struct is_set {
+    static constexpr bool value = false;
+};
+
+template<typename... C>
+struct is_set<std::set<C...>> {
+    static constexpr bool value = true;
+};
+
+template<class T>
+std::enable_if_t<!is_vector<T>::value && !is_map<T>::value && !is_set<T>::value, std::shared_ptr<T>>
+fromJsonString(const std::string& val) {
+    std::stringstream sstream(val);
+    boost::property_tree::ptree pt;
+    boost::property_tree::json_parser::read_json(sstream, pt);
+    return fromPropertyTree<T>(pt);
+}
+
+template<class T>
+std::enable_if_t<!is_vector<T>::value && !is_map<T>::value && !is_set<T>::value, std::shared_ptr<T>>
+fromPropertyTree(const boost::property_tree::ptree& pt) {
+    return pt.get_value<T>();
+}
+
+template<class T>
+std::enable_if_t<is_vector<T>::value,T>
+fromPropertyTree(const boost::property_tree::ptree& pt) {
+    T vec;
+    for (const auto &child: pt) {
+        typename T::value_type childElement = fromPropertyTree<typename T::value_type>(child.second);
+        vec.emplace_back(childElement);
+    }
+    return vec;
+}
+
+template <class T>
+std::enable_if_t<is_map<T>::value,T>
+fromPropertyTree(const boost::property_tree::ptree &pt) {
+    T map;
+    for (const auto &child: pt) {
+        using ChildType = typename T::mapped_type;
+        ChildType childElement = fromPropertyTree<ChildType>(child.second);
+        map.insert(std::make_pair(child.first, childElement));
+    }
+    return map;
+}
+
+template<class T>
+std::enable_if_t<is_set<T>::value,T>
+fromPropertyTree(const boost::property_tree::ptree& pt) {
+    T set;
+    for (const auto &child: pt) {
+        typename T::value_type childElement = fromPropertyTree<typename T::value_type>(child.second);
+        set.insert(childElement);
+    }
+    return set;
+}
+
+{{#modelNamespaceDeclarations}}
+}
+{{/modelNamespaceDeclarations}}

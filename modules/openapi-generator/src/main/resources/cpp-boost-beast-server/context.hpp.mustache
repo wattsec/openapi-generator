@@ -1,0 +1,55 @@
+#pragma once
+
+#include <boost/beast.hpp>
+#include <boost/beast/http.hpp>
+#include <boost/url.hpp>
+#include <map>
+
+{{#utilNamespaceDeclarations}}
+namespace {{this}} {
+{{/utilNamespaceDeclarations}}
+
+namespace http = boost::beast::http;
+
+class Context {
+private:
+  const http::request<http::string_body> &request;
+  http::response<http::string_body> &response;
+  std::map<std::string, std::string> pathParams;
+
+public:
+  // Constructor
+  Context(const http::request<http::string_body> &req,
+          http::response<http::string_body> &res)
+      : request(req), response(res) {}
+
+  // Getters for the request and response to provide read/write access
+  const http::request<http::string_body> &getRequest();
+  http::response<http::string_body> &getResponse();
+
+  // Add more functionality as needed, such as setting response status, headers,
+  // etc. For example, a helper function to easily set the response result and
+  // body
+  std::string getPathParam(const std::string &key) const;
+  bool hasPathParam(const std::string &key) const;
+  void setPathParam(const std::string &key, const std::string &value);
+  void clearPathParams();
+
+  // Query parameter accessors
+  std::string getQueryParam(const std::string &key) const;
+  bool hasQueryParam(const std::string &key) const;
+
+  // Headers accessors
+  std::string getHeader(const std::string &key) const;
+  bool hasHeader(const std::string &key) const;
+
+  void setResponse(
+    boost::beast::http::status status,
+    const std::string &body,
+    const std::multimap<std::string, std::string> &headers = std::multimap< std::string, std::string >());
+
+};
+
+{{#utilNamespaceDeclarations}}
+}
+{{/utilNamespaceDeclarations}}

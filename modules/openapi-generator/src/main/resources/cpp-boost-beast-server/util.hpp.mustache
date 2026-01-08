@@ -1,0 +1,64 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include <map>
+#include <memory>
+#include <boost/beast/http.hpp>
+#include <boost/lexical_cast.hpp>
+#include <boost/property_tree/ptree.hpp>
+#include <boost/property_tree/json_parser.hpp>
+
+{{#modelNamespaceDeclarations}}
+namespace {{this}} {
+{{/modelNamespaceDeclarations}}
+
+
+[[maybe_unused]]
+std::string selectPreferredContentType(const std::vector<std::string>& contentTypes);
+
+std::string extractBodyContent(const boost::beast::http::request<boost::beast::http::string_body>& req);
+
+std::string extractFormParamsFromBody(const std::string& paramName, const std::string& body);
+
+std::string extractQueryParam(const std::string& target, const std::string& paramName);
+
+std::string extractPathParam(const std::string& target, const std::string& pathTemplate, const std::string& paramName);
+
+template<class T>
+std::shared_ptr<T> extractJsonModelBodyParam(const std::string& bodyContent) {
+    auto model = fromJsonString<T>(bodyContent);
+    return model;
+}
+
+template<class T>
+std::vector<std::shared_ptr<T>> extractJsonArrayBodyParam(const std::string& bodyContent) {
+    std::stringstream sstream(bodyContent);
+    boost::property_tree::ptree pt;
+    boost::property_tree::json_parser::read_json(sstream, pt);
+
+    auto arrayRet = std::vector<std::shared_ptr<T>>();
+    for (const auto& child: pt) {
+        arrayRet.emplace_back(fromPropertyTree<T>(child.second));
+    }
+    return arrayRet;
+}
+
+template <class K, class V>
+std::string convertMapResponse(const std::map<K, V>& map) {
+    boost::property_tree::ptree pt;
+    for(const auto &kv: map) {
+    pt.push_back(boost::property_tree::ptree::value_type(
+        boost::lexical_cast<std::string>(kv.first),
+        boost::property_tree::ptree(
+        boost::lexical_cast<std::string>(kv.second))));
+    }
+    std::stringstream sstream;
+    boost::property_tree::write_json(sstream, pt);
+    std::string result = sstream.str();
+    return result;
+}
+
+{{#modelNamespaceDeclarations}}
+}
+{{/modelNamespaceDeclarations}}

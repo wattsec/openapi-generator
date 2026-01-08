@@ -2,7 +2,7 @@ package org.openapitools.codegen.cpprestbed;
 
 import org.jetbrains.annotations.NotNull;
 import org.openapitools.codegen.CodegenOperation;
-import org.openapitools.codegen.languages.CppRestbedServerCodegen;
+import org.openapitools.codegen.languages.CppBoostBeastServerCodegen;
 import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
 import org.testng.Assert;
@@ -33,7 +33,7 @@ public class CppRestbedServerTest {
     @Test(dataProvider = "providedPaths")
     void testPathProcessing(String providedPath, String expectedPath) {
         // Arrange
-        CppRestbedServerCodegen codegen = new CppRestbedServerCodegen();
+        CppBoostBeastServerCodegen codegen = new CppBoostBeastServerCodegen();
         OperationsMap objs = setupOperationWithPath(providedPath);
 
         // Act
