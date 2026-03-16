@@ -29,7 +29,7 @@ import javax.annotation.Generated;
  * ObjectWithUniqueItems
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.19.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.21.0-SNAPSHOT")
 public class ObjectWithUniqueItems {
 
   @Valid
@@ -103,6 +103,7 @@ public class ObjectWithUniqueItems {
   }
 
   @JsonDeserialize(as = LinkedHashSet.class)
+  @JsonProperty("notNullSet")
   public void setNotNullSet(Set<String> notNullSet) {
     this.notNullSet = notNullSet;
   }
@@ -159,6 +160,7 @@ public class ObjectWithUniqueItems {
     return notNullList;
   }
 
+  @JsonProperty("notNullList")
   public void setNotNullList(List<String> notNullList) {
     this.notNullList = notNullList;
   }
@@ -179,6 +181,7 @@ public class ObjectWithUniqueItems {
     return notNullDateField;
   }
 
+  @JsonProperty("notNullDateField")
   public void setNotNullDateField(@Nullable OffsetDateTime notNullDateField) {
     this.notNullDateField = notNullDateField;
   }
@@ -199,6 +202,7 @@ public class ObjectWithUniqueItems {
     return nullDateField;
   }
 
+  @JsonProperty("nullDateField")
   public void setNullDateField(@Nullable OffsetDateTime nullDateField) {
     this.nullDateField = nullDateField;
   }
@@ -254,7 +258,7 @@ public class ObjectWithUniqueItems {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
+  private String toIndentedString(@Nullable Object o) {
     if (o == null) {
       return "null";
     }
