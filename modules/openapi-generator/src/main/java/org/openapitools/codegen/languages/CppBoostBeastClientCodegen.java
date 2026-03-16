@@ -71,16 +71,16 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
 
         //outputFolder = "generated-code" + File.separator + "cpp-boost-beast";
 
+        embeddedTemplateDir = templateDir = "cpp-boost-beast-client";
+
+        modelPackage = "org.openapitools.client.model";
+        apiPackage = "org.openapitools.client.api";
+
         modelTemplateFiles.put("model-header.mustache", ".h");
         modelTemplateFiles.put("model-source.mustache", ".cpp");
 
         apiTemplateFiles.put("api-header.mustache", ".h");
         apiTemplateFiles.put("api-source.mustache", ".cpp");
-
-        embeddedTemplateDir = templateDir = "cpp-boost-beast-client";
-
-        modelPackage = "org.openapitools.client.model";
-        apiPackage = "org.openapitools.client.api";
 
         cliOptions.clear();
 
@@ -99,16 +99,19 @@ public class CppBoostBeastClientCodegen extends AbstractCppCodegen {
                 RESERVED_WORD_PREFIX_DESC,
                 this.reservedWordPrefix);
 
-
-        supportingFiles.add(new SupportingFile("README.mustache", "", "README.md"));
         supportingFiles.add(new SupportingFile("gitignore.mustache", "", ".gitignore"));
+        supportingFiles.add(new SupportingFile("git_push.sh.mustache", "", "git_push.sh"));
+        supportingFiles.add(new SupportingFile("README_openapi_generator.mustache", "", "README_openapi_generator.md"));
         supportingFiles.add(new SupportingFile("CMakeLists.txt.mustache", "", "CMakeLists.txt"));
-        //supportingFiles.add(new SupportingFile("CMakePresets_vcpkg.json.mustache", "", "CMakePresets_vcpkg.json"));
-        //supportingFiles.add(new SupportingFile("CMakeUserPresets_vcpkg.json.mustache", "", "CMakeUserPresets_vcpkg.json"));
-        //supportingFiles.add(new SupportingFile("vcpkg.json.mustache", "", "vcpkg.json"));
+
+        supportingFiles.add(new SupportingFile("CMakePresets.json.mustache", "", "CMakePresets.json"));
+        supportingFiles.add(new SupportingFile("CMakeUserPresets.json.mustache", "", "CMakeUserPresets.json"));
+        supportingFiles.add(new SupportingFile("CMakeUserPresets_conan.json.mustache", "", "CMakeUserPresets_conan.json"));
         supportingFiles.add(new SupportingFile("conanfile.txt.mustache", "", "conanfile.txt"));
         supportingFiles.add(new SupportingFile("README_conan.md.mustache", "", "README_conan.md"));
-        //supportingFiles.add(new SupportingFile("autotools.mustache", "", "autotools"));
+        supportingFiles.add(new SupportingFile("README_vcpkg.md.mustache", "", "README_vcpkg.md"));
+        supportingFiles.add(new SupportingFile("vcpkg.json.mustache", "", "vcpkg.json"));
+        supportingFiles.add(new SupportingFile("vcpkg-configuration.json.mustache", "", "vcpkg-configuration.json"));
 
         supportingFiles.add(new SupportingFile("model-helpers-header.mustache", modelFileFolder(), "helpers.h"));
 
