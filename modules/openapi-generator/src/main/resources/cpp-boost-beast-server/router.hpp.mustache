@@ -28,7 +28,7 @@ public:
   virtual ~Router() = default;
 
   void addRoute(http::verb method, const std::string &pathPattern,
-                std::function<void(const std::shared_ptr<Context>&)> handler);
+  std::function<void(const std::shared_ptr<Context>&)> handler);
   virtual bool route(const std::shared_ptr<Context>& ctx);
   void setPrefix(const std::string &prefix);
   void registerController(const std::shared_ptr<Controller> controller);

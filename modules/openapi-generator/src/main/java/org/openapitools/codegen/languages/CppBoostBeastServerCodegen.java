@@ -115,7 +115,7 @@ public class CppBoostBeastServerCodegen extends AbstractCppCodegen {
         supportingFiles.add(new SupportingFile("vcpkg.json.mustache", "", "vcpkg.json"));
         supportingFiles.add(new SupportingFile("vcpkg-configuration.json.mustache", "", "vcpkg-configuration.json"));
 
-        supportingFiles.add(new SupportingFile("model-helpers-header.mustache", utilHeaderFolder(), "helper.hpp"));
+        supportingFiles.add(new SupportingFile("helpers-header.mustache", utilHeaderFolder(), "helpers.hpp"));
         supportingFiles.add(new SupportingFile("context.hpp.mustache", utilHeaderFolder(), "context.hpp"));
         supportingFiles.add(new SupportingFile("context.cpp.mustache", utilSourceFolder(), "context.cpp"));
         supportingFiles.add(new SupportingFile("routerinfo.hpp.mustache", utilHeaderFolder(), "routerinfo.hpp"));
